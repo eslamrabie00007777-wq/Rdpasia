@@ -1,0 +1,34 @@
+name: RDP-India-Region
+
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Download and Setup ngrok
+        run: |
+          Invoke-WebRequest https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-stable-windows-amd64.zip -OutFile ngrok.zip
+          Expand-Archive ngrok.zip -DestinationPath .
+          ./ngrok.exe authtoken 37DtWSh8AJZWtxvbxM116il2qI0_2csS5Nk9dJgtHQZKswPgN
+
+      - name: Enable RDP and Start Tunnel
+        run: |
+          net user kamel123 MyStrong123 /add
+          net localgroup administrators kamel123 /add
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          
+          # تم إضافة --region in لاختيار سيرفرات الهند الخاصة بـ ngrok
+          Start-Process -FilePath ".\ngrok.exe" -ArgumentList "tcp --region in 3389"
+          
+          Start-Sleep -Seconds 12
+          
+          $tunnels = Invoke-RestMethod -Uri "http://localhost:4040/api/tunnels"
+          $url = $tunnels.tunnels[0].public_url
+          Write-Host "=========================================="
+          Write-Host " CONNECT TO INDIA REGION TUNNEL: "
+          Write-Host " ADDRESS: $url "
+          Write-Host "=========================================="
+          
+          while ($true) { Start-Sleep -Seconds 30 }
